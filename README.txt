@@ -1,1 +1,1 @@
-Los ejercicios entregados son los dias X, y, z
+Los ejercicios entregados son los dias 1 y 7

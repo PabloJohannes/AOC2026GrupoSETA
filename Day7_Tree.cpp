@@ -1,0 +1,140 @@
+/* En este código se ha hecho uso de la IA para la resolución de errores que daba el código en dos situaciones:
+ El primero se debía a que una vez se creaban los nodos vacios para su posterior sustitución con la información
+ correspondiente, no se actualizaba correctamente el puntero del nodo que lo apuntaba originalmente, por lo que
+ el arbol no se unía.
+ El segundo era un error de lectura en el archivo de "input" debido a que la lectura de las comas de separación
+ no separaban la coma correctamente ya que en el archivo las X e Y están escritas como: X,Y y no como X, Y. Esto
+ producía que ss >> a >> coma >> b se leyera como "a=a", "coma=,b" y "b=nada".
+ */
+
+#include <iostream>
+#include <fstream>
+#include <map>
+#include <string>
+#include <sstream>
+#include <unistd.h>
+#include <unordered_map>
+#include <algorithm>
+using namespace std;
+
+// Estructura coordenada que permite un manejo más rapido de lñas posiciones con las sobrecargas de la suma y la división.
+struct Coord{ 
+    int cx;
+    int cy;
+
+    // Constructor de coordenadas a NULL
+    Coord(int x = 0, int y = 0){ 
+        cx = x;
+        cy = y;
+    }
+    Coord operator+(const Coord &a){
+        return Coord(cx + a.cx, cy+ a.cy);
+    }
+    Coord operator/(const int d){
+        return Coord(cx/d, cy/d);
+    }
+};
+
+
+// Estructura Nodo de árbol que permite crear los nodos que punten entre ellos y recuerden sus posiciones o distancias relativas.
+
+struct TreeNode{
+    string id;
+    TreeNode *left;
+    TreeNode *right;
+    Coord pos;
+
+    // Constructor de nodos que requiere como mínimo el nombre para su construcción.
+    TreeNode(string name, TreeNode* dep1 = nullptr, TreeNode* dep2 = nullptr, Coord ubic = Coord()){
+        id = name;
+        left = dep1;
+        right = dep2;
+        pos = ubic;
+    }
+};
+
+// Método que permite hacer la búsqueda en el arbol formado por la raiz "SHOVEL".
+Coord posShovel(TreeNode* nodo){
+    // Se trata de una hoja, se vuelve atrás con la posición.
+    if((nodo->left == nullptr) && (nodo->right == nullptr)){ 
+        return nodo->pos;
+    }
+    // Se trata de una coordenada a distancia relativa de otra, se devuelve la posición de la coordenada de este nodo una vez calculada.
+    if(nodo->right == nullptr){
+        return nodo->pos + posShovel(nodo->left); 
+    }
+    // Se trata de una coordenada dependiente de dos, se hace recorrido en árbol pos-orden para sacar el resultado.
+    Coord l = posShovel(nodo->left);
+    Coord r = posShovel(nodo->right);
+    
+    return (l+r)/2;
+}
+
+// Función que permite la búsqueda y creación de nodos dentro del diccionario para ser modificados correspondientemente
+TreeNode* getNode(unordered_map<string, TreeNode*>& d, const string& id) {
+    auto it = d.find(id);
+    if (it != d.end()) return it->second;
+    return d[id] = new TreeNode(id);
+}
+
+int main(int argc, char* argv[]){
+
+    // Buscamos el archivo de imput
+    char ruta[1024];
+    if (getcwd(ruta, sizeof(ruta)) != nullptr) {
+        cout << "Directorio actual: " << ruta << endl;
+    }
+    
+    ifstream archivo(argv[1]);
+    if (!archivo.is_open()) {
+        cerr << "No se pudo abrir el archivo" << endl;
+        return 1;
+    }
+    string line; // Almacena la línea.
+    string token; // Almacena la palabra clave para la distinción de casos.
+    string id; // Almacena el nombre del nodo.
+    int val1; // Almacena distancia relativa o incremento sobre x.
+    int val2; // Almacena ncremento sobre y.
+    string dep1; // Almacena id del nodo que depende ya sea por distancia relativa o el primero de dos.
+    string dep2; // Almacena id del segundo nodo.
+    string coma; // Para ignorar palabras.
+    unordered_map<string, TreeNode*> diccionario; // lugar donde se almacenan los nodos.
+
+    while (getline(archivo, line)) {
+        // Remplazamos las comas de la línea por espacios, dado que parece que hay problemas en la lectura
+        replace(line.begin(), line.end(), ',', ' ');   // De esta forma conseguimos que se vea así: "15597,19337" -> "15597 19337"
+        stringstream ss(line);
+        ss >> id >> coma >> token;
+        // Buscamos el nodo dentro del diccionario el nodo, si existe lo devolvemos y si no creamos uno que guardamos y operamos con lo que devuelva
+        TreeNode* node = getNode(diccionario, id);
+
+        if(token == "at"){
+            ss >> val1 >> val2;
+            //Es hoja, por lo que le damos valores a sus posiciones
+            node->pos = Coord(val1, val2); 
+        }
+        else if(token == "between"){
+            ss >> dep1 >> coma >> dep2;
+            // En este caso hay que enlazarlo a los dos nodos de los que depende, por lo que se sigue el mismo procedimiento de búsqueda
+            node->left  = getNode(diccionario, dep1);
+            node->right = getNode(diccionario, dep2);    
+        }
+        else {
+            ss >> val2 >> coma >> dep1;
+            // En este caso hay que enlazarlo al nodo del que depende, por lo que se sigue el mismo procedimiento de búsqueda y se ajusta su distancia relativa
+            node->pos  = Coord(stoi(token), val2);
+            node->left = getNode(diccionario, dep1);
+        }
+    }
+
+    // Buscamos la pala
+
+    auto shovel = diccionario.find("SHOVEL");
+
+    //Recorrido del arbol:
+
+    Coord pala = posShovel(shovel->second);
+
+    cout << "La pala se encuentra en las coordenadas X: " << pala.cx << " Y: " << pala.cy << endl;
+
+}

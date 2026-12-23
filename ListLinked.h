@@ -5,155 +5,124 @@
 #include <stdexcept>
 #include "List.h"
 #include "Node.h"
-using namespace std;
+
 template <typename T>
 class ListLinked : public List<T> {
 
     private:
- 
-        Node<T>* first;
-	int n;
+		Node<T>* first;
+		int n;
 
     public:
-
-        ListLinked(){
-		first=nullptr;
-		n=0;
-	}
-
-	T operator[](int pos){
-        	if(pos<0 || pos>this->size()){
-                	throw out_of_range("Posición fuera de rango");
-                }
-		Node<T>* aux=first;
-		for(int i=0; i<pos; i++){
-			aux=aux->next;
+		ListLinked() : first(nullptr), n(0) {}
+        
+		~ListLinked() {
+			while(first != nullptr){
+				Node<T>* aux = first->next;
+				delete first;
+				first = aux;
+			}
 		}
-                return aux->data;
-        }
 
-	void insert(int pos, T e) override{
-                        if (pos<0 || pos>size()){
-                                throw out_of_range("Posición fuera de rango");
-                        }
-			if(pos==0){
-				if(n!=0){
-				   first = new Node<T>(e,first);
-				}
-				else{
-				   first = new Node<T>(e);
-				}
+		bool empty() override {
+			return n == 0;
+		}
+
+		int size() override {
+			return n;
+		}
+
+		T get(int pos) override {
+			if(pos>=n || pos < 0){
+				throw std::out_of_range("Posición inválida!");
 			}
-			else{
-			   Node<T>* aux=first;
-			   Node<T>* praux=first;
-			
-                           for(int i=0; i<pos; i++){
-                                   praux=aux;
-			   	   aux=aux->next;
-                           }
-                           praux->next = new Node<T>(e, aux);
-			   //aux=new Node(e, aux);
-			}
-                        n++;
-                }
-
-                void append(T e) override{
-                        this->insert(n, e);
-                }
-
-                void prepend(T e) override{
-                        this->insert(0, e);
-                }
-                T remove(int pos) override{
-                        if (pos<0 || pos>=this->size()){
-                                throw out_of_range("Posición fuera de rango");
-                        }
-			Node<T>* aux=first;
-                        Node<T>* praux=first;
-			T eliminado;
-
-                        for(int i=0; i<pos; i++){
-                                praux=aux;
-				aux=aux->next;
-                        }
-			eliminado=aux->data;
-                       	aux = aux->next;
-			if(pos==0){
-				delete praux;
-                                first = aux;
-                        }
-			else{
-		      		delete praux->next;
-				praux->next=aux;
-			}
-                        n--;
-			
-                        return eliminado;
-                }
-
-
-                T get(int pos) const override{
-                        if (pos<0 || pos>=this->size()){
-                                throw out_of_range("Posición fuera de rango");
-			}
-			Node<T>* aux=first;
+			Node<T>* aux = first;
 			for(int i=0; i<pos; i++){
-                                aux=aux->next;
-                        }
+				aux = aux->next;
+			}
 			return aux->data;
-                }
-                int search(T e) override{
-			Node<T>* aux=first;
-                        for(int i=0; i<this->size(); i++){
-				if(aux->data==e){
-					return i;
-				}
-				aux=aux->next;
-                        }
-                        return -1;
-
-                }
-                bool empty() override{
-                        return (n==0)? true : false;
-                }
-                int size() const override{
-                        return n;
-                }
-
-		friend ListLinked<T> operator*(ListLinked<T> &lst1, ListLinked<T> &lst2){
-                        // Como son del mismo tamaño se puede usar un único índice
-                        ListLinked<T> list;
-			Node<T>* aux1=lst1.first;
-			Node<T>* aux2=lst2.first;
-                        for(int i=0; i<lst1.size(); i++){
-                                list.insert(i, aux1->data*aux2->data);
-				aux1=aux1->next;
-				aux2=aux2->next;
-                        }
-                        return list;
-
-                }
-
-		friend std::ostream& operator<<(std::ostream &out, const ListLinked<T> &list){
-                        out << "List => [\n";
-                        for(int i=0; i<list.size(); i++){
-                                out << list.get(i) << " ";
-                        }
-                        out << "]" << endl;
-                        return out;
-
-                }
-
-	~ListLinked(){
-		Node<T>* aux=first;
-		while(first != nullptr){
-			aux=first->next;
-			delete first;
-			first=aux;
 		}
-	}
+		T remove(int pos) override {
+			T aux = get(pos);
+			Node<T>* aux2 = first->next;
+			if(pos==0){
+				delete first;
+				first = aux2;
+			}else{
+				Node<T>* aux3 = first;
+				for(int i=1;i<pos;i++){
+					aux3 = aux2;
+					aux2 = aux2->next;
+				}
+				aux3->next = aux2->next;
+				delete aux2;
+			}
+			n--;
+			return aux;
+		}
 
+		void insert(int pos, T e) override {
+			if(pos>n || pos < 0){
+				throw std::out_of_range("Posición inválida!");
+			}
+			if(pos==0){
+				first = new Node<T>(e,first);
+			}else{
+				Node<T>* aux = first;
+				for(int i=1; i<pos; i++){
+					aux=aux->next;
+				}
+				aux->next = new Node<T>(e,aux->next);
+			}
+			n++;
+		}
+
+		void append(T e) override {
+			insert(n,e);
+		}
+
+		void prepend(T e) override {
+			insert(0,e);
+		}
+
+		int search(T e) override {
+			int c = 0;
+			Node<T>* aux = first;
+			while(c<n){
+				if(aux->data==e){
+				return c;
+				}
+				aux = aux->next;
+				c++;
+			}
+			return -1;
+		}
+		
+
+		void duplicate_list() override {
+			int auxn = n;
+			for(int i=0; i<auxn; i++){
+				insert(auxn+i,get(i));
+			}
+		}
+
+		T operator[](int pos) {
+			return get(pos);
+		}
+
+		friend std::ostream& operator<<(std::ostream &out, ListLinked &list) { //no lo pongo por	ue en el ejercicio no lo pone, pero en realidad es puena idea poner "const" antes de el parámetro de ListLinked
+			out << "List => [";
+			if(list.n!=0){
+				Node<T>* aux = list.first;
+				for(int i=0; i<list.n; i++){
+					out << "\n  " << aux->data;
+					aux = aux->next;
+				}
+				out << "\n";
+			}
+			out << "]";
+			return out;
+		}
 };
 
-#endif // LIST_LINKED_H
+#endif //LIST_LINKED_H
