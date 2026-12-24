@@ -79,6 +79,11 @@ TreeNode* getNode(unordered_map<string, TreeNode*>& d, const string& id) {
 
 int main(int argc, char* argv[]){
 
+    if (argc != 2) {//Controlamos que el usuario ejecute el programa de manera adecuada
+        cout << "Uso: " << argv[0] << " <archivo_input>" << endl;
+        return 1;
+    }
+
     // Buscamos el archivo de imput
     char ruta[1024];
     if (getcwd(ruta, sizeof(ruta)) != nullptr) {
