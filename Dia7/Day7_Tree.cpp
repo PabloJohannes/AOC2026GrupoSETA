@@ -55,18 +55,23 @@ struct TreeNode{
 
 // Método que permite hacer la búsqueda en el arbol formado por la raiz "SHOVEL".
 Coord posShovel(TreeNode* nodo){
-    // Se trata de una hoja, se vuelve atrás con la posición.
+    // Caso base, se salió del arbol, se retorna la coordenada vacía
+    if(nodo == nullptr){ 
+        return Coord();
+    }
+    // Se ejecuta el recorrido en pos-orden del árbol.
+    Coord l = posShovel(nodo->left);
+    Coord r = posShovel(nodo->right);
+
+    // Se trata de una hoja, se devuelve su posición sin modificar.
     if((nodo->left == nullptr) && (nodo->right == nullptr)){ 
         return nodo->pos;
     }
     // Se trata de una coordenada a distancia relativa de otra, se devuelve la posición de la coordenada de este nodo una vez calculada.
     if(nodo->right == nullptr){
-        return nodo->pos + posShovel(nodo->left); 
+        return nodo->pos + l; 
     }
-    // Se trata de una coordenada dependiente de dos, se hace recorrido en árbol pos-orden para sacar el resultado.
-    Coord l = posShovel(nodo->left);
-    Coord r = posShovel(nodo->right);
-    
+    // Si no es lo anterior es un nodo dependiente de dos posiciones.
     return (l+r)/2;
 }
 
