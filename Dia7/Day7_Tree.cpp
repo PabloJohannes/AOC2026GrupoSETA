@@ -5,6 +5,13 @@
  El segundo era un error de lectura en el archivo de "input" debido a que la lectura de las comas de separación
  no separaban la coma correctamente ya que en el archivo las X e Y están escritas como: X,Y y no como X, Y. Esto
  producía que ss >> a >> coma >> b se leyera como "a=a", "coma=,b" y "b=nada".
+
+Para la resolución de estor problemas se adjuntaban imágenes de secciones concretas problemáticas del código y 
+se le preguntaba a la IA el error adjuntándole además el código de error.
+
+La pregunta(el prompt) que se le daba a la IA era: “El programa falla con el error (x), sospecho que se 
+encuentra en esta sección”. De no encontrarse ahí la IA servía de guía hasta el verdadero problema, que a 
+veces era la solución al problema previo resuelto por esta.
  */
 
 #include <iostream>
@@ -27,9 +34,11 @@ struct Coord{
         cx = x;
         cy = y;
     }
+
     Coord operator+(const Coord &a){
         return Coord(cx + a.cx, cy+ a.cy);
     }
+
     Coord operator/(const int d){
         return Coord(cx/d, cy/d);
     }
@@ -53,7 +62,7 @@ struct TreeNode{
     }
 };
 
-// Método que permite hacer la búsqueda en el arbol formado por la raiz "SHOVEL".
+// Función que permite hacer la búsqueda en el arbol formado por la raiz "SHOVEL".
 Coord posShovel(TreeNode* nodo){
     // Caso base, se salió del arbol, se retorna la coordenada vacía
     if(nodo == nullptr){ 
@@ -88,18 +97,13 @@ int main(int argc, char* argv[]){
         cout << "Uso: " << argv[0] << " <archivo_input>" << endl;
         return 1;
     }
-
-    // Buscamos el archivo de imput
-    char ruta[1024];
-    if (getcwd(ruta, sizeof(ruta)) != nullptr) {
-        cout << "Directorio actual: " << ruta << endl;
-    }
     
     ifstream archivo(argv[1]);
     if (!archivo.is_open()) {
         cerr << "No se pudo abrir el archivo" << endl;
         return 1;
     }
+
     string line; // Almacena la línea.
     string token; // Almacena la palabra clave para la distinción de casos.
     string id; // Almacena el nombre del nodo.
@@ -109,6 +113,8 @@ int main(int argc, char* argv[]){
     string dep2; // Almacena id del segundo nodo.
     string coma; // Para ignorar palabras.
     unordered_map<string, TreeNode*> diccionario; // lugar donde se almacenan los nodos.
+
+    //Rellenamos la tabla (que cuando hagamos el recorrido con posShovel() y se apunten los nodos, se convertirá en un árbol):
 
     while (getline(archivo, line)) {
         // Remplazamos las comas de la línea por espacios, dado que parece que hay problemas en la lectura
@@ -137,7 +143,7 @@ int main(int argc, char* argv[]){
         }
     }
 
-    // Buscamos la pala
+    //Buscamos la pala:
 
     auto shovel = diccionario.find("SHOVEL");
 
@@ -147,4 +153,6 @@ int main(int argc, char* argv[]){
 
     cout << "La pala se encuentra en las coordenadas X: " << pala.cx << " Y: " << pala.cy << endl;
 
+
+    return 0;
 }

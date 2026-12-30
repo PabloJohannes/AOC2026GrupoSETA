@@ -1,7 +1,12 @@
 /* En este código se ha hecho uso de la IA para la resolución de errores que daba el código
- en relación a accesos a memoria no autorizados. Estos se debían a que se adaptó de forma
- erronea el paso a usar la clase HashTable desde map y se hacían operaciones que no estaban
- soportadas por la clase.
+ en relación a accesos a memoria no autorizados. Estos se debían a que se adaptó de forma errónea 
+ el paso a usar la clase HashTable desde map y se hacían operaciones que no estaban soportadas por la clase.
+
+Para la resolución de estos problemas se adjuntaban imágenes de secciones concretas problemáticas del 
+código y se le preguntaba a la IA el error adjuntándole además el código de error.
+
+La pregunta(el prompt) que se le dio a la IA fue: “El programa me da el error (x), que más de una vez ha 
+resultado ser un acceso a la memoria no permitido, ayúdame a encontrar de dónde sale"
 
  Conviene revisar el archivo HashTable.h ya que incluye más información sobre la clase. Para
  este ejercicio se han implementado dos nuevas funciones que ayudan a sacar los valores máximos
@@ -60,12 +65,6 @@ int main(int argc, char* argv[]){
         return 1;
     }
 
-    // Buscamos el archivo de imput.
-    char ruta[1024];
-    if (getcwd(ruta, sizeof(ruta)) != nullptr) {
-        cout << "Directorio actual: " << ruta << endl;
-    }
-    
     ifstream archivo(argv[1]);
     if (!archivo.is_open()) {
         cerr << "No se pudo abrir el archivo" << endl;
@@ -110,4 +109,6 @@ int main(int argc, char* argv[]){
         dict.remove(key);
     }
     cout << "La multiplicación de id da: " << mult << endl;
+
+    return 0;
 }
