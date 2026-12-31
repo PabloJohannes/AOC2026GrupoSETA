@@ -15,16 +15,18 @@ struct Vecinos{
 
 void rellenarTabla(ifstream& archivo, HashTable<Vecinos>* tabla){
     string line; //Guardar la linea extraida del fichero para procesarla
-    string iniID, conID1, conID2, conID3, conID4; //Identificador de la luz descrita al inicio y sus 4 possibles connexiones descritas en una fila
-    string basura; //string "basurero", para guardar lo que no se necesita
-    while(getline(archivo, line)){
+    string iniID, conID; //Identificador de la luz descrita al inicio y sus possibles connexiones descritas en una fila del archivo
+    //string basura; //string "basurero", para guardar lo que no se necesita
+    int i = 0;
+    while(getline(archivo, line) && (i<3)){
         replace(line.begin(), line.end(), ',', ' '); //He visto que mi compañero lo ha usado en el día 7 y me parece muy util y justo lo que necesitaba :)
         replace(line.begin(), line.end(), '-', ' ');
         stringstream ss(line);
-        ss >> iniID >> basura;
-        cout << "Guardado en iniID está: " << iniID << endl;
-        cout << "Guardado en basura está: " << basura << endl;
-        break;
+        ss >> iniID;
+        while(ss >> conID){
+            cout << "hacer cosas con conID: " << conID << " y con iniID: " << iniID << endl; 
+        }
+        i++;
     }
 }
 
