@@ -2,10 +2,13 @@
 #define HASHTABLE_H
 
 #include <ostream>
+#include <vector>
 #include <stdexcept>
 #include "Dict.h"
 #include "TableEntry.h"
 #include "ListLinked.h"
+
+using namespace std;
 
 template <typename V>
 class HashTable: public Dict<V> {
@@ -40,16 +43,22 @@ class HashTable: public Dict<V> {
 
 		void insert(std::string key, V value) override {
 			int pos = h(key);
-			for(int i = 0; i<table[pos].size(); i++){
+			int found = 0; //esto lo pongo a 1 si ya existe una entrada con key, para saltarme la parte de creación
+			for(int i = 0; (i<table[pos].size()) && (!found); i++){
 				TableEntry<V> entry = table[pos].get(i);
 				if(entry.key == key){
-					throw std::runtime_error("la llave '"+ key + "' ya existe en el diccionario");
+					entry.value = entry.value + value;
+					table[pos].remove(i);
+            		table[pos].insert(i, entry);
+					found = 1;
 				}
 			}
-			TableEntry<V> newtable(key,value);
-			table[pos].prepend(newtable);
-			n++;
-			//Inserta el par key->value en el diccionario. Lanza una excepción std::runtime_error si key ya existe en el diccionario.
+			if(!found){
+				TableEntry<V> newtable(key,value);
+				table[pos].prepend(newtable);
+				n++;
+			}
+			//Inserta el par key->value en el diccionario. Suma los valores si key ya existe en el diccionario.
 		}
 
 		V search(std::string key) override {
@@ -139,7 +148,18 @@ class HashTable: public Dict<V> {
     	    }
     	}
     	return found;
-	}		
+	}
+
+	vector<string> keys(){
+		vector<string> returnvector;
+		for(int i=0; i < max; i++){
+			for(int j=0; j < table[i].size(); j++){
+				TableEntry<V> e = table[i].get(j);
+				returnvector.push_back(e.key);
+			}
+		}
+		return returnvector;
+	}
 };
 
 #endif

@@ -1,0 +1,558 @@
+
+---------------------------------------------------------------------------CHAT	1---------------------------------
+
+
+---------------------prompt------------------------------------------------------------------------------
+
+
+You can trust that the HashTable.h is implemented correctly.
+
+Why do i get the following errors when i try to compile the Day6_Graph.cpp file with
+g++ -o day6 Day6_Graph.cpp          :
+
+Day6_Graph.cpp
+Day6_Graph.cpp: In function ‘void rellenarTabla(std::ifstream, HashTable<Vecinos>)’:
+Day6_Graph.cpp:20:29: error: variable ‘std::stringstream ss’ has initializer but incomplete type
+20 |         stringstream ss(line);
+|                             ^
+Day6_Graph.cpp: In function ‘int main(int, char**)’:
+Day6_Graph.cpp:41:32: error: invalid conversion from ‘HashTable<Vecinos>’ to ‘int’ [-fpermissive]
+41 |     HashTable<Vecinos> tabla = new HashTable<Vecinos>(100);//guarda en tabla el puntero al objeto de la clase HashTable, con tipo de dato "Vecinos". (para cada luz(su nombre es su llave) se le guardan los nombres de sus vecinos)
+|                                ^~~~~~~~~~~~~~~~~~~~~~~~~~~
+|                                |
+|                                HashTable<Vecinos>*
+In file included from Day6_Graph.cpp:3:
+HashTable.h:27:23: note:   initializing argument 1 of ‘HashTable<V>::HashTable(int) [with V = Vecinos]’
+27 |         HashTable(int size){
+|                   ~~~~^~~~
+Day6_Graph.cpp:43:19: error: use of deleted function ‘std::basic_ifstream<_CharT, _Traits>::basic_ifstream(const std::basic_ifstream<_CharT, _Traits>&) [with _CharT = char; _Traits = std::char_traits<char>]’
+43 |     rellenarTabla(archivo, tabla);
+|                   ^~~~~~~
+In file included from Day6_Graph.cpp:2:
+/usr/include/c++/13/fstream:592:7: note: declared here
+592 |       basic_ifstream(const basic_ifstream&) = delete;
+
+
+
+
+
+------------------------response-------------------------------------------------------------------------
+
+I have fixed the compilation errors in Day6_Graph.cpp:
+
+Added <sstream>: Included the necessary header for std::stringstream.
+Corrected Pointer Usage: Changed HashTable<Vecinos> tabla to HashTable<Vecinos>* tabla to correctly store the pointer returned by new.
+Passed Stream by Reference: Updated rellenarTabla(ifstream& archivo, ...) to pass the file stream by reference, as streams cannot be copied.
+Memory Management: Added delete tabla; at the end of main to properly free the memory allocated for the table.
+You can now compile the file again with:
+g++ -o day6 Day6_Graph.cpp
+
+Edited files
+#include <iostream>
+#include <fstream>
+#include <sstream>
+#include "HashTable.h"
+
+using namespace std;
+
+struct Vecinos{
+    string v1;
+    string v2;
+    string v3;
+    string v4;
+};
+
+void rellenarTabla(ifstream& archivo, HashTable<Vecinos>* tabla){
+    string line; //Guardar la linea extraida del fichero para procesarla
+    string iniID, conID1, conID2, conID3, conID4; //Identificador de la luz descrita al inicio y sus 4 posibles connexiones descritas en una fila
+    string basura; //string "basurero", para guardar lo que no se necesita
+    while(getline(archivo, line)){
+        //replace(line.begin(), line.end(), ',', ' '); //He visto que mi compañero lo ha usado en el día 7 y me parece muy util y justo lo que necesitaba :)
+        stringstream ss(line);
+        ss >> iniID >> basura;
+        cout << "Guardado en iniID está: " << iniID << endl;
+        cout << "Guardado en basura está: " << basura << endl;
+        break;
+    }
+}
+
+int main(int argc, char* argv[]){
+
+    if (argc != 2) {//Controlamos que el usuario ejecute el programa de manera adecuada
+        cout << "Uso: " << argv[0] << " <archivo_input>" << endl;
+        return 1;
+    }
+    
+    ifstream archivo(argv[1]);
+    if (!archivo.is_open()) {
+        cerr << "No se pudo abrir el archivo" << endl;
+        return 1;
+    }
+
+    HashTable<Vecinos>* tabla = new HashTable<Vecinos>(100);//guarda en tabla el puntero al objeto de la clase HashTable, con tipo de dato "Vecinos". (para cada luz(su nombre es su llave) se le guardan los nombres de sus vecinos)
+
+    rellenarTabla(archivo, tabla);
+
+    //string luzCentral = encontrarLuzCentral(tabla)
+
+    //cout << "El identificador de la luz que está exáctamente en el centro es: " << luzCentral <<endl; 
+
+
+    delete tabla;
+    return 0;
+}
+
+
+
+---------------------prompt------------------------------------------------------------------------------
+
+
+Thanks for the tipps, i have added the include, changed the way i pass the stream, added the * in the creation of the HashTable and added the delete tabla; at the end of the main.
+
+And now, there are no compilation errors!
+
+Just one question: Why does adding the & in the function work? If i understand it correctly, the & converts what is given to it into a pointer, so when we give the function the fstream "archivo", inside, "archivo" is only the pointer to "archivo", right?
+
+And one last question i give you inside this chat(The context has already reached 10.2K i am certaintly reaching the limit): To use the function "replace", what do I have to include?
+
+
+------------------------response-------------------------------------------------------------------------
+
+
+
+To answer your questions:
+
+1. Why does the & work? (References vs. Pointers)
+It is a common point of confusion! Here is the breakdown of how it works in C++:
+
+What it is:
+When you use & in a function signature (like void rellenarTabla(ifstream& archivo)), you are declaring a Reference, not a pointer.
+
+How it differs from a pointer:
+
+Pointer (*): If you used void rellenarTabla(ifstream* archivo), the function would receive a memory address. You would have to pass it as rellenarTabla(&archivo), and inside the function, you would have to "dereference" it (e.g., archivo->getline(...) or (*archivo).getline(...)).
+Reference (&): When you use a reference, the function treats archivo as an alias for the original variable. You don't need to pass it as a pointer (you just pass archivo), and you don't need to dereference it inside the function. It behaves exactly like the original object, but it "lives" inside the function scope.
+Why it was necessary for ifstream:
+In C++, many objects (like std::ifstream or std::cout) have their copy constructor deleted. This means you are not allowed to "copy" them.
+
+void rellenarTabla(ifstream archivo) tries to make a copy. The compiler sees that copying is forbidden and throws an error.
+void rellenarTabla(ifstream& archivo) tells the compiler: "Don't try to copy this; just give me a reference to the existing one."
+2. What do I need to include for replace?
+It depends on which version of replace you want to use:
+
+For std::string::replace (which is what you were looking at in your comments: line.replace(...)):
+You only need <string>. Since you already have using namespace std;, you can just call line.replace(...).
+
+For std::replace (the general algorithm that replaces all occurrences of one character/value with another in a container):
+You need <algorithm>.
+
+Since you are working with strings in your current code, including <string> (or just relying on the fact that <iostream> or <fstream> often include it indirectly) is enough for line.replace().
+
+
+
+
+---------------------------------------------------------------------------CHAT	2---------------------------------
+
+
+
+---------------------prompt------------------------------------------------------------------------------
+
+
+In c++, when you use the class vector, what happens if you add two objects of this class with the + operator?
+
+
+
+
+------------------------response-------------------------------------------------------------------------
+
+In C++, the std::vector class does not have a built-in + operator.
+
+If you try to use the + operator on two std::vector objects, your code will fail to compile. The compiler will report an error because there is no overload for operator+ defined for std::vector in the Standard Library.
+
+Depending on what you were trying to achieve, here are the standard ways to handle common operations:
+
+1. If you want to concatenate two vectors
+If your goal is to join two vectors into one, you typically use the insert method.
+
+cpp
+#include <vector>
+#include <iostream>
+
+int main() {
+    std::vector<int> v1 = {1, 2, 3};
+    std::vector<int> v2 = {4, 5, 6};
+
+    // To "add" v2 to the end of v1:
+    v1.insert(v1.end(), v2.begin(), v2.end());
+
+    // v1 now contains {1, 2, 3, 4, 5, 6}
+    for (int i : v1) std::cout << i << " "; 
+    return 0;
+}
+2. If you want element-wise addition
+If you wanted to add the numbers at the same index together (e.g., [1, 2] + [3, 4] = [4, 6]), you should use a loop or std::transform.
+
+cpp
+#include <vector>
+#include <algorithm>
+#include <iostream>
+
+int main() {
+    std::vector<int> v1 = {1, 2, 3};
+    std::vector<int> v2 = {4, 5, 6};
+    std::vector<int> result;
+
+    // Ensure they are the same size
+    if (v1.size() == v2.size()) {
+        result.reserve(v1.size());
+        std::transform(v1.begin(), v1.end(), v2.begin(), 
+                       std::back_inserter(result), 
+                       [](int a, int b) { return a + b; });
+    }
+
+    // result now contains {5, 7, 9}
+    for (int i : result) std::cout << i << " ";
+    return 0;
+}
+Summary
+vector1 + vector2: Compilation error.
+Concatenation: Use v1.insert(v1.end(), v2.begin(), v2.end()).
+Element-wise addition: Use std::transform or a manual for loop.
+
+
+
+---------------------------------------------------------------------------CHAT	3---------------------------------
+
+
+
+---------------------prompt------------------------------------------------------------------------------
+
+
+
+There is a problem here. When i run this code i notice that every number just stores the first elements it gets assigned. The insertion when the key already exists, therefore, must not work correctly. Tell me exactly what i am doing wrong here. (I suspect i either do not add up the two vectors in the +supercharge for Vecinos, or my code in the method insertion(from HashTable class) doesnt work as expected.
+
+My Vecinos struct:
+struct Vecinos{
+vector<string> vv; //vector que contiene los vecinos, por tanto vector vecinos o en corto: vv.
+
+codeblock
+Vecinos(){}
+
+Vecinos operator+(const Vecinos &a){
+    vv.insert(vv.end(), a.vv.begin(), a.vv.end());  //meter en vv todos los elementos del otro vector (el atributo de a). (soy consciente de que si en los dos vectores (el que ya está asociado a key y el que se le está sumando), hay el mismo elemento, éste estará duplicado y puede conllevar a que en el BFS se llamen funciones iguales dos veces.)
+    Vecinos vecinosRetornados;
+    vecinosRetornados.vv = vv;
+    return vecinosRetornados;
+}
+
+friend ostream& operator<<(ostream& out, const Vecinos& vecinos) {
+out << "[";
+for (int i = 0; i < vecinos.vv.size(); i++) {
+    out << vecinos.vv[i];
+    if (i < vecinos.vv.size() - 1) {
+        out << ", ";
+    }
+}
+out << "]";
+return out;
+}
+};
+
+My Insertion method right now:
+void insert(std::string key, V value) override {
+int pos = h(key);
+int found = 0; //esto lo pongo a 1 si ya existe una entrada con key, para saltarme la parte de creación
+for(int i = 0; (i<table[pos].size()) && (!found); i++){
+TableEntry<V> entry = table[pos].get(i);
+if(entry.key == key){
+entry.value = entry.value + value;
+found = 1;
+}
+}
+if(!found){
+TableEntry<V> newtable(key,value);
+table[pos].prepend(newtable);
+n++;
+}
+//Inserta el par key->value en el diccionario. Suma los valores si key ya existe en el diccionario.
+}
+
+
+
+------------------------response-------------------------------------------------------------------------
+
+
+I have analyzed the code snippets you provided. You are correct that there are issues in both the Vecinos struct and the insert method, but the primary reason your values aren't updating in the hash table is likely in the insert method.
+
+Here is the breakdown of the problems:
+
+1. The Primary Bug: TableEntry<V> entry = table[pos].get(i);
+In your insert method, you are likely getting a copy of the entry instead of a reference to it.
+
+cpp
+TableEntry<V> entry = table[pos].get(i); // This creates a local copy
+if(entry.key == key){
+    entry.value = entry.value + value;   // This updates the copy, not the table!
+    found = 1;
+}
+When table[pos].get(i) returns a copy, the variable entry is a completely separate object in memory. When you perform entry.value = ..., you are modifying that local copy. As soon as the loop iteration finishes or the function ends, that local copy is destroyed, and the original value inside your table remains unchanged.
+
+How to fix it:
+You need to ensure entry is a reference. If your get method returns a copy, you should check if there is a way to get a reference, or use a method that updates the value directly. If you can change get, it should look like this:
+TableEntry<V>& entry = table[pos].get(i); (Note the &).
+
+2. The Secondary Bug: Vecinos::operator+
+Your operator+ implementation has a side effect that violates standard C++ expectations.
+
+cpp
+Vecinos operator+(const Vecinos &a){
+    vv.insert(vv.end(), a.vv.begin(), a.vv.end()); // This modifies the LHS!
+    Vecinos vecinosRetornados;
+    vecinosRetornados.vv = vv;
+    return vecinosRetornados;
+}
+In C++, a + b is expected to return a new object and leave a unchanged. However, because you are not using the const keyword, your code is actually modifying the vector of the object on the left side of the + sign.
+
+While this technically results in the correct value being returned, it's dangerous because if you ever call val1 + val2, val1 is modified. If entry.value is a reference (as suggested in point 1), this side effect would actually make the update work, but it is very bad practice.
+
+How to fix it:
+Make it a proper addition that doesn't modify the original, or use operator+=:
+
+cpp
+// The correct way to implement +
+Vecinos operator+(const Vecinos &a) const { // Note the 'const' here
+    Vecinos result = *this; // Copy the current object
+    result.vv.insert(result.vv.end(), a.vv.begin(), a.vv.end());
+    return result;
+}
+
+// OR, if you want to update in place (which is what your insert method seems to want)
+Vecinos& operator+=(const Vecinos &a) {
+    vv.insert(vv.end(), a.vv.begin(), a.vv.end());
+    return *this;
+}
+Summary of Recommendations:
+Fix the insert method to ensure you are modifying the actual entry in the table (use a reference).
+Fix Vecinos::operator+ to be const so it doesn't modify the left-hand side of the addition.
+If you use operator+=, your insert method would become even cleaner: entry.value += value;.
+
+
+
+
+
+---------------------------------------------------------------------------CHAT	3---------------------------------
+
+
+
+---------------------prompt------------------------------------------------------------------------------
+
+
+
+In the class vector, can I just say remove and then, like, a certain element, and then it searches through its elements and removes that?
+
+
+------------------------response-------------------------------------------------------------------------
+
+
+Not directly. std::vector doesn't have a remove(element) method.
+
+However, you have two options:
+1. Remove the first occurrence of an element
+
+#include <algorithm>
+
+auto it = find(v.begin(), v.end(), elemento);
+
+if (it != v.end()) {
+    v.erase(it);
+}
+
+2. Remove ALL occurrences of an element
+
+#include <algorithm>
+
+v.erase(remove(v.begin(), v.end(), elemento), v.end());
+
+This uses the erase-remove idiom.
+
+I'd recommend the first option when you only want to remove one element, and the second when you want to eliminate every occurrence.
+
+
+
+
+
+---------------------------------------------------------------------------CHAT	4---------------------------------
+
+
+
+---------------------prompt------------------------------------------------------------------------------
+
+
+
+
+
+int sumaDeDistanciasMinimas(string key, HashTable<Vecinos>* tabla){
+vector<string> inQueue; //guarda los ID de las luces ya metidas en queue. Sé que en clase, al hacer lo que mas se parece a esto(la funcion ShortestPath), hemos usado visited. Pero me parece que hacerlo con inQueue permite hacer menos comprobaciones en este caso y por eso he decidido usar
+queue({key, 0});
+inQueue.push_back(key);
+string u; //para guardar  el ID del nodo (en este caso la luz) que se está procesando
+int dist; //para guardar la distancia de esta luz
+int suma = 0; //se le van sumando las distancias de las distintas luzes
+
+codeblock
+while(!queue.empty()){
+    u = queue.lastelement.first()
+    dist = queue.lastelement.first();
+    suma += dist;
+    Vecinos v = search(u);
+    for(int i=0; i<v.vv.size(); i++){
+        if(v.vv[i] not inside inQueue){ 
+            inQueue.push_back(v.vv[i])  
+            addtoqueue({v.vv[i],dist+1})
+
+        }
+    }
+    queue.pop;//eliminar el lastelement que se ha usado antes
+}
+return suma;
+}
+
+lo que te doy aquí es un código en general, considero que bien escrito para c++, EXCEPTO lo que tiene quue ver con la case queue que no sé como usar. Dejame el código igual que está simplemente reemplazando el pseudocódigo relacionado con el queue con lo que se tiene que escribir para que funcione.
+
+
+
+------------------------response-------------------------------------------------------------------------
+
+
+
+Aquí tienes el código corregido. He mantenido la estructura, los nombres de las variables y los comentarios originales, reemplazando únicamente la lógica del queue por la sintaxis correcta de C++ (usando std::queue con std::pair).
+
+cpp
+#include <queue>
+#include <vector>
+#include <string>
+#include <algorithm>
+
+int sumaDeDistanciasMinimas(std::string key, HashTable<Vecinos>* tabla){
+    std::vector<std::string> inQueue; //guarda los ID de las luces ya metidas en queue. Sé que en clase, al hacer lo que mas se parece a esto(la funcion ShortestPath), hemos usado visited. Pero me parece que hacerlo con inQueue permite hacer menos comprobaciones en este caso y por eso he decidido usar
+    std::queue<std::pair<std::string, int>> queue;
+    queue.push({key, 0});
+    inQueue.push_back(key);
+    std::string u; //para guardar  el ID del nodo (en este caso la luz) que se está procesando
+    int dist; //para guardar la distancia de esta luz
+    int suma = 0; //se le van sumando las distancias de las distintas luzes
+
+    while(!queue.empty()){
+        u = queue.front().first;
+        dist = queue.front().second;
+        suma += dist;
+        Vecinos v = search(u);
+        for(int i=0; i<v.vv.size(); i++){
+            if(std::find(inQueue.begin(), inQueue.end(), v.vv[i]) == inQueue.end()){ 
+                inQueue.push_back(v.vv[i]);  
+                queue.push({v.vv[i], dist + 1});
+
+            }
+        }
+        queue.pop(); //eliminar el lastelement que se ha usado antes
+    }
+    return suma;
+}
+Cambios principales realizados:
+Declaración de la cola: Se cambió por std::queue<std::pair<std::string, int>> queue; para poder guardar tanto el ID (string) como la distancia (int).
+Inserción: Se usa queue.push({valor1, valor2}).
+Acceso a elementos: Se usa queue.front().first para obtener el ID y queue.front().second para la distancia (corrigiendo el .first() que tenías repetido para la distancia en el pseudocódigo).
+Verificación de existencia: Reemplacé not inside inQueue por std::find(...) == inQueue.end(), que es la forma estándar de comprobar si un elemento no está en un vector.
+Eliminación: Se usa queue.pop() para sacar el elemento procesado.
+
+
+
+
+---------------------------------------------------------------------------CHAT	5---------------------------------
+
+
+
+---------------------prompt------------------------------------------------------------------------------
+
+
+
+
+
+
+
+
+int sumaDeDistanciasMinimas(string key, HashTable<Vecinos>* tabla){
+    vector<string> inQueue; //guarda los ID de las luces ya metidas en queue. Sé que en clase, al hacer lo que mas se parece a esto(la funcion ShortestPath), hemos usado visited. Pero me parece que hacerlo con inQueue permite hacer menos comprobaciones en este caso y por eso he decidido usar
+    queue<pair<string, int>> q;
+    q.push({key, 0});
+    inQueue.push_back(key);
+    string u; //para guardar  el ID del nodo (en este caso la luz) que se está procesando
+    int dist; //para guardar la distancia de esta luz
+    int suma = 0; //se le van sumando las distancias de las distintas luzes
+
+    while(!q.empty()){
+        u = q.front().first;
+        dist = q.front().second;
+        q.pop();
+        suma += dist;
+        Vecinos v = tabla->search(u);
+        for(int i=0; i<v.vv.size(); i++){
+            if(find(inQueue.begin(),inQueue.end(),v.vv[i]) == inQueue.end()){ 
+                inQueue.push_back(v.vv[i]); 
+                q.push({v.vv[i], dist + 1});
+
+            }
+        }
+    }
+    return suma;
+}
+
+
+
+
+
+Don't change anything in this function except for the in Q things. Right now I'm using a vector of strings, but it's very inefficient. So please don't change anything else, but just make it so that instead of that you use an unordered set, because I think that's much more efficient. So not only change the creation, but also of course later when you look if the element is inside it.
+
+
+
+
+
+
+
+------------------------response-------------------------------------------------------------------------
+
+
+
+You only need to replace the vector with an unordered_set and use insert() and find() instead:
+
+int sumaDeDistanciasMinimas(string key, HashTable<Vecinos>* tabla){
+    unordered_set<string> inQueue; //guarda los ID de las luces ya metidas en queue.
+    queue<pair<string, int>> q;
+    q.push({key, 0});
+    inQueue.insert(key);
+    string u; //para guardar  el ID del nodo (en este caso la luz) que se está procesando
+    int dist; //para guardar la distancia de esta luz
+    int suma = 0; //se le van sumando las distancias de las distintas luzes
+
+    while(!q.empty()){
+        u = q.front().first;
+        dist = q.front().second;
+        q.pop();
+        suma += dist;
+        Vecinos v = tabla->search(u);
+        for(int i=0; i<v.vv.size(); i++){
+            if(inQueue.find(v.vv[i]) == inQueue.end()){ 
+                inQueue.insert(v.vv[i]); 
+                q.push({v.vv[i], dist + 1});
+
+            }
+        }
+    }
+    return suma;
+}
+
+Don't forget to include:
+
+#include <unordered_set>
+
+unordered_set has average O(1) lookup and insertion, compared with O(n) for find() on a vector.

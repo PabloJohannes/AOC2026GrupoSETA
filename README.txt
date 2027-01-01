@@ -12,6 +12,12 @@ Motivación personal de elegir los días elejidos finalmente:
 	Día 1:
 	El problema es un caso claro para resolverse con tabla hash (pares Id->frequencia). El problema requiere adaptar la tabla hash (incorporando el método MaxEntry).
 
+	Día 6:
+	El problema es un caso claro para usarse con grafos. Y justo he visto que se puede implementar una funcion un tanto parecida a la que hemos dado en clase 
+	(Shortestpath, en la página 11 de las diapositivas). Que además sea BFS ha sido un punto especialmente positivo para mi, porque me ha permitido asimilar mejor su estructura
+	y la manera de trabajar con el queue. Hemos hecho varios dias con grafos y finalmente al compararlos entre sí nos ha parecido la implementacion del día 6
+	la mas representativa del uso de grafos.
+
 	Dia 7:
 	El problema es un caso claro para resolverse con arboles así como los que hemos visto en clase. Comparte cierta similitud a la resolución de ecuaciones aritméticas 
 	escritas en notación polaca, si bien la forma de construcción del árbol difiere en gran manera, permite adaptar lo aprendido en los recorridos de árboles.
